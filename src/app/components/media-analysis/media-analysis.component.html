@@ -1,0 +1,49 @@
+<h2>🔍 Анализ по источникам СМИ</h2>
+
+<div style="display:flex; gap:15px; margin:15px 0 20px; flex-wrap:wrap; align-items:flex-end;">
+  <div>
+    <label>Фильтр тональности:</label><br>
+    <select [(ngModel)]="sentimentFilter" (change)="load()" style="padding:8px 12px; border:1px solid #1e90ff; border-radius:6px;">
+      <option value="">Все статьи</option>
+      <option value="positive">Позитивные</option>
+      <option value="negative">Негативные</option>
+      <option value="neutral">Нейтральные</option>
+    </select>
+  </div>
+  <div>
+    <label>Поиск:</label><br>
+    <input type="text" [(ngModel)]="searchQuery" placeholder="Поиск..." style="width:320px;"
+           (keyup.enter)="load()">
+  </div>
+  <button class="btn-primary" (click)="load()">Применить</button>
+</div>
+
+<table>
+  <thead><tr><th>СМИ</th><th>Статей</th><th>Тональность</th><th>K_акт</th><th>Ссылка</th></tr></thead>
+  <tbody>
+    <tr *ngFor="let src of sources">
+      <td><strong>{{ src.name }}</strong></td>
+      <td>{{ src.count }}</td>
+      <td [class]="getSentClass(src.avgSentiment)">{{ fmt(src.avgSentiment) }}</td>
+      <td>{{ src.avgKact.toFixed(2) }}</td>
+      <td><a [href]="src.websiteUrl" target="_blank" style="color:#1e90ff; text-decoration:underline;">Перейти на сайт</a></td>
+    </tr>
+    <tr *ngIf="sources.length === 0">
+      <td colspan="5" style="text-align:center; color:#888; padding:30px;">Нет данных. Загрузите статьи через RSS.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="margin-top:25px;">
+  <h3>Статьи за период ({{ articles.length }})</h3>
+  <div *ngFor="let a of articles" class="card">
+    <strong>{{ a.source }}</strong> —
+    <a [href]="a.url" target="_blank" style="color:#1e90ff;">{{ a.title }}</a><br>
+    <small>{{ a.date }} | K_акт = {{ a.k_act.toFixed(2) }} | Тональность:
+      <span [class]="getSentClass(a.sentiment)">{{ fmt(a.sentiment) }}</span>
+    </small>
+  </div>
+  <div *ngIf="articles.length === 0" style="text-align:center; color:#888; padding:40px;">
+    Нет статей. Нажмите «Загрузить данные из RSS и X».
+  </div>
+</div>

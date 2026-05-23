@@ -1,0 +1,174 @@
+<div style="display:flex; justify-content:flex-end; gap:15px; margin-bottom:15px;">
+  <button class="btn-success" (click)="exportExcel()">📊 Выгрузить данные (CSV)</button>
+</div>
+
+<!-- Stability card -->
+<div class="card" *ngIf="overview">
+  <h2>Общая оценка стабильности <span style="font-size:0.7em; color:#666;">({{ startDate }} — {{ endDate }})</span></h2>
+  <div style="display:flex; gap:30px; align-items:center;">
+    <div style="font-size:92px; font-weight:bold; color:#1e90ff;">{{ overview.stability_index }}</div>
+    <div>
+      <div [style.color]="getRiskColor()" style="font-size:1.25em;">{{ getRiskLabel() }}</div>
+      <p><strong>K_акт = {{ overview.avg_k_act }}</strong></p>
+    </div>
+  </div>
+</div>
+<div class="card" *ngIf="!overview && !loading" style="text-align:center; color:#888;">
+  Нажмите «Загрузить данные из RSS и X» для расчёта
+</div>
+
+<!-- Dashboard grid -->
+<div class="dashboard-grid" *ngIf="overview">
+  <div class="dash-card">
+    <h4>📄 Проанализировано статей</h4>
+    <p class="dash-value" style="color:#1e90ff;">{{ overview.stats.total }}</p>
+    <p class="dash-sub">за выбранный период</p>
+  </div>
+  <div class="dash-card">
+    <h4>📊 Средняя тональность</h4>
+    <p class="dash-value" [style.color]="overview.avg_sentiment > 0 ? '#28a745' : '#dc3545'">{{ overview.avg_sentiment }}</p>
+    <p class="dash-sub">{{ overview.stats.positive }} позитивных / {{ overview.stats.negative }} негативных</p>
+  </div>
+  <div class="dash-card">
+    <h4>🔥 Средняя актуальность</h4>
+    <p class="dash-value">{{ overview.avg_k_act }}</p>
+    <p class="dash-sub">K_акт</p>
+  </div>
+  <div class="dash-card">
+    <h4>🏛️ Активных источников</h4>
+    <p class="dash-value" style="font-size:1.4em;">{{ overview.stats.active_sources }}</p>
+    <p class="dash-sub">из RSS-каналов</p>
+  </div>
+</div>
+
+<!-- Period comparison -->
+<div class="card" style="margin-top:25px;">
+  <h3 style="margin-top:0;">📊 Сравнение двух периодов</h3>
+  <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;">
+    <div>
+      <label><strong>Период 1:</strong></label><br>
+      <input type="date" [(ngModel)]="period1Start"> —
+      <input type="date" [(ngModel)]="period1End">
+    </div>
+    <div>
+      <label><strong>Период 2:</strong></label><br>
+      <input type="date" [(ngModel)]="period2Start"> —
+      <input type="date" [(ngModel)]="period2End">
+    </div>
+    <button class="btn-primary" (click)="comparePeriods()">Сравнить периоды</button>
+  </div>
+  <div *ngIf="compareResult" style="margin-top:15px;">
+    <table>
+      <thead>
+        <tr><th></th><th>Период 1<br><small>{{ compareResult.period1.start }} — {{ compareResult.period1.end }}</small></th>
+          <th>Период 2<br><small>{{ compareResult.period2.start }} — {{ compareResult.period2.end }}</small></th>
+          <th>Разница</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Статей</strong></td><td>{{ compareResult.period1.articles }}</td><td>{{ compareResult.period2.articles }}</td><td>{{ compareResult.diff.articles }}</td></tr>
+        <tr>
+          <td><strong>Тональность СМИ</strong></td>
+          <td [class]="getSentClass(compareResult.period1.avg_media_sentiment)">{{ compareResult.period1.avg_media_sentiment }}</td>
+          <td [class]="getSentClass(compareResult.period2.avg_media_sentiment)">{{ compareResult.period2.avg_media_sentiment }}</td>
+          <td>{{ compareResult.diff.media_sentiment }}</td>
+        </tr>
+        <tr>
+          <td><strong>Тональность X</strong></td>
+          <td [class]="getSentClass(compareResult.period1.avg_social_sentiment)">{{ compareResult.period1.avg_social_sentiment }}</td>
+          <td [class]="getSentClass(compareResult.period2.avg_social_sentiment)">{{ compareResult.period2.avg_social_sentiment }}</td>
+          <td>{{ compareResult.diff.social_sentiment }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px; font-size:0.9em; color:#555;">
+      <strong>Вывод:</strong>
+      {{ compareResult.diff.media_sentiment > 0 ? 'Тональность СМИ улучшилась' : 'Тональность СМИ ухудшилась' }} во втором периоде.
+    </div>
+  </div>
+</div>
+
+<!-- Trend chart -->
+<div class="card" style="margin-top:25px;" *ngIf="overview">
+  <h3 style="margin-top:0;">📈 Динамика тональности: СМИ vs X (по неделям)</h3>
+  <div style="height:320px;"><canvas #trendChart></canvas></div>
+</div>
+
+<!-- Social comparison block -->
+<div class="social-comparison" *ngIf="overview?.breakdown?.social_analysis">
+  <h3>📱 Сравнение СМИ и X + Индекс Gini</h3>
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+    <div class="dash-card"><h4>Gini СМИ</h4><p class="dash-value" style="color:#1e90ff;">{{ overview!.breakdown.social_analysis.gini_media }}</p></div>
+    <div class="dash-card"><h4>Gini X</h4><p class="dash-value" style="color:#17a2b8;">{{ overview!.breakdown.social_analysis.gini_social }}</p></div>
+    <div class="dash-card"><h4>Совпадение тематик</h4><p class="dash-value" style="color:#28a745;">{{ overview!.breakdown.social_analysis.topic_similarity }}%</p></div>
+    <div class="dash-card"><h4>Средняя тональность</h4>
+      <div style="display:flex;justify-content:space-around;">
+        <div>СМИ: <span style="color:#1e90ff; font-size:1.4em;">{{ overview!.breakdown.social_analysis.avg_sent_media }}</span></div>
+        <div>X: <span style="color:#17a2b8; font-size:1.4em;">{{ overview!.breakdown.social_analysis.avg_sent_social }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="gini-breakdown">
+    <strong>Подробный расчёт индекса Gini:</strong>
+    <table>
+      <thead><tr><th>Тема</th><th>СМИ</th><th>X</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let t of overview!.breakdown.social_analysis.media_topics; let i = index">
+          <td>{{ t.name }}</td>
+          <td>{{ t.count }}</td>
+          <td>{{ overview!.breakdown.social_analysis.social_topics[i]?.count }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px; padding:12px; background:#f0f7ff; border-radius:8px; font-size:0.88em; line-height:1.45;">
+      <strong>Формула индекса Джини:</strong><br>
+      <code style="background:#fff; padding:4px 8px; border-radius:4px;">G = (2 × Σ(i × xᵢ)) / (n × Σxᵢ) − (n + 1) / n</code><br><br>
+      <strong>Пояснение переменных:</strong><br>
+      • <strong>xᵢ</strong> — количество упоминаний i-й темы<br>
+      • <strong>i</strong> — порядковый номер в отсортированном списке<br>
+      • <strong>n</strong> — число тем с упоминаниями<br><br>
+      G = 0 → равномерно, G = 1 → сильная поляризация.
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:25px;" *ngIf="overview">
+  <div class="card" style="height:380px;">
+    <h3 style="margin-top:0; color:#0a3d62;">Структура тональности материалов</h3>
+    <div style="height:300px; position:relative;"><canvas #sentimentChart></canvas></div>
+  </div>
+  <div class="card" style="height:380px;">
+    <h3 style="margin-top:0; color:#0a3d62;">Активность источников (Топ-10)</h3>
+    <div style="height:300px; position:relative;"><canvas #sourcesChart></canvas></div>
+  </div>
+</div>
+
+<!-- Index breakdown -->
+<div class="index-breakdown" *ngIf="overview?.breakdown">
+  <h3 style="margin-top:0; color:#0a3d62;">Как рассчитывается Индекс стабильности</h3>
+  <p style="color:#555; margin-bottom:18px;">Индекс — комплексный показатель (40–95%). Чем выше значение, тем стабильнее социально-политическая ситуация.</p>
+  <div style="background:white; padding:15px; border-radius:8px; margin-bottom:18px; font-family:monospace; font-size:1.05em; text-align:center;">
+    <strong>Индекс = {{ overview!.breakdown.base }} − ({{ overview!.breakdown.p1 }}+{{ overview!.breakdown.p2 }}+{{ overview!.breakdown.p3 }}+{{ overview!.breakdown.p4 }})×{{ overview!.breakdown.sensitivity }} + {{ overview!.breakdown.variance }}
+      = <span style="color:#1e90ff">{{ overview!.breakdown.final_index }}</span></strong>
+  </div>
+  <table>
+    <thead><tr><th>Параметр</th><th style="width:110px; text-align:center;">Значение</th><th>Пояснение</th></tr></thead>
+    <tbody>
+      <tr><td>Базовый уровень стабильности</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.base }}</td><td style="font-size:0.9em; color:#555;">Начальное значение для расчёта</td></tr>
+      <tr><td>Коэффициент чувствительности (S)</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.sensitivity }}</td><td style="font-size:0.9em; color:#555;">Зависит от длины периода анализа</td></tr>
+      <tr><td>p1 — Влияние тональности СМИ</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.p1 }}</td><td style="font-size:0.9em; color:#555;">(1 − средняя тональность) × 0.45</td></tr>
+      <tr><td>p2 — Влияние актуальности (K_акт)</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.p2 }}</td><td style="font-size:0.9em; color:#555;">(1 − средняя K_акт) × 0.30</td></tr>
+      <tr><td>p3 — Влияние индикаторов</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.p3 }}</td><td style="font-size:0.9em; color:#555;">Средний балл 7 индикаторов × 0.025</td></tr>
+      <tr><td>p4 — Социальный коэффициент</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">{{ overview!.breakdown.p4 }}</td><td style="font-size:0.9em; color:#555;">Индекс Джини + разница тональности</td></tr>
+      <tr><td>Случайное смещение (±Δ)</td><td style="text-align:center; color:#1e90ff; font-weight:bold;">+{{ overview!.breakdown.variance }}</td><td style="font-size:0.9em; color:#555;">Косинус от дня месяца × амплитуда</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Date filter -->
+<div style="margin:20px 0; padding:15px; background:#f8f9fc; border-radius:8px;">
+  <strong>Период:</strong>
+  <label> С <input type="date" [(ngModel)]="startDate"></label>
+  <label> по <input type="date" [(ngModel)]="endDate"></label>
+  <button class="btn-primary" style="margin-left:10px;" (click)="applyFilter()">Пересчитать</button>
+</div>

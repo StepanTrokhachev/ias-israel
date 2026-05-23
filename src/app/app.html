@@ -1,0 +1,53 @@
+<div class="loading-overlay" *ngIf="loading">{{ loadingMessage }}</div>
+
+<div class="header">
+  <h1>ИНФОРМАЦИОННО-АНАЛИТИЧЕСКАЯ СИСТЕМА МОНИТОРИНГА</h1>
+  <h2>Социально-политической ситуации в Государстве Израиль</h2>
+  <button class="btn-success" (click)="loadRss()" style="margin-top:15px; font-size:1.1em; padding:14px 32px; box-shadow:0 4px 15px rgba(0,0,0,0.2);">
+    🔄 ЗАГРУЗИТЬ ДАННЫЕ ИЗ RSS И X
+  </button>
+  <button class="btn-danger" (click)="clearAll()" style="margin-top:15px; margin-left:10px; font-size:1.1em; padding:14px 32px;">
+    🗑 Очистить все базы
+  </button>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab" [class.active]="activeTab===0" (click)="showTab(0)">📊 Обзор</div>
+    <div class="tab" [class.active]="activeTab===1" (click)="showTab(1)">🔍 Анализ СМИ</div>
+    <div class="tab" [class.active]="activeTab===2" (click)="showTab(2)">📱 Анализ соцсети X</div>
+    <div class="tab" [class.active]="activeTab===3" (click)="showTab(3)">🗺️ Карта напряжённости</div>
+    <div class="tab" [class.active]="activeTab===4" (click)="showTab(4)">⚙️ Настройки мониторинга</div>
+    <div class="tab" [class.active]="activeTab===5" (click)="showTab(5)">📈 Тренды 2024–2026</div>
+  </div>
+
+  <div class="content" [class.active]="activeTab===0">
+    <app-overview [startDate]="startDate" [endDate]="endDate"
+                  (startDateChange)="startDate=$event" (endDateChange)="endDate=$event"></app-overview>
+  </div>
+
+  <div class="content" [class.active]="activeTab===1">
+    <app-media-analysis [startDate]="startDate" [endDate]="endDate"></app-media-analysis>
+  </div>
+
+  <div class="content" [class.active]="activeTab===2">
+    <app-social-analysis [startDate]="startDate" [endDate]="endDate"></app-social-analysis>
+  </div>
+
+  <div class="content" [class.active]="activeTab===3">
+    <app-tension-map [startDate]="startDate" [endDate]="endDate" [active]="activeTab===3"></app-tension-map>
+  </div>
+
+  <div class="content" [class.active]="activeTab===4">
+    <app-settings></app-settings>
+  </div>
+
+  <div class="content" [class.active]="activeTab===5">
+    <app-trends [active]="activeTab===5"></app-trends>
+  </div>
+</div>
+
+<div class="footer">
+  Курсовая работа • Крайнов П.А. •
+  <strong>Доступ к социальной сети X на территории РФ ограничен на основании решения Роскомнадзора</strong>
+</div>

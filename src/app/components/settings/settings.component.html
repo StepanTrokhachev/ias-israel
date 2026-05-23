@@ -1,0 +1,103 @@
+<h2>⚙️ Настройки мониторинга</h2>
+
+<!-- Indicators -->
+<div class="config-section">
+  <h3>1. Иерархические индикаторы</h3>
+  <table style="margin-top:10px;">
+    <thead><tr><th>№</th><th>Показатель</th><th>Балл (0–10)</th><th>Пояснение</th><th>Корректировка</th></tr></thead>
+    <tbody>
+      <tr *ngFor="let ind of indicators; let i = index">
+        <td>{{ i + 1 }}</td>
+        <td>{{ ind.name }}</td>
+        <td><strong>{{ ind.score.toFixed(1) }}</strong></td>
+        <td>{{ ind.why }}</td>
+        <td>
+          <button class="score-btn" (click)="changeScore(i, -0.5)">–</button>
+          <button class="score-btn" (click)="changeScore(i, 0.5)">+</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Index parameters -->
+<div class="config-section">
+  <h3>2. Параметры индекса</h3>
+  <div class="config-grid">
+    <div class="config-item">
+      <label>Базовый уровень:</label>
+      <input type="number" [(ngModel)]="config.baseStability" step="1">
+    </div>
+    <div class="config-item">
+      <label>Коэффициент чувствительности (S):</label>
+      <input type="number" [(ngModel)]="config.sensitivityBase" step="0.5">
+    </div>
+    <div class="config-item">
+      <label>Минимальная чувствительность:</label>
+      <input type="number" [(ngModel)]="config.minSensitivity" step="0.5">
+    </div>
+    <div class="config-item">
+      <label>Базис индикаторов:</label>
+      <input type="number" [(ngModel)]="config.indicatorScoreBase" step="0.1">
+    </div>
+    <div class="config-item">
+      <label>Вес тональности (p1):</label>
+      <input type="number" [(ngModel)]="config.p1Weight" step="0.01">
+    </div>
+    <div class="config-item">
+      <label>Вес актуальности (p2):</label>
+      <input type="number" [(ngModel)]="config.p2Weight" step="0.01">
+    </div>
+    <div class="config-item">
+      <label>Вес индикаторов (p3):</label>
+      <input type="number" [(ngModel)]="config.p3Weight" step="0.001">
+    </div>
+    <div class="config-item">
+      <label>Амплитуда смещения (±Δ):</label>
+      <input type="number" [(ngModel)]="config.varianceAmp" step="0.5">
+    </div>
+    <div class="config-item">
+      <label>Мин. упоминаний для события:</label>
+      <input type="number" [(ngModel)]="config.minMentionsForEvent" step="1">
+    </div>
+  </div>
+</div>
+
+<!-- RSS sources -->
+<div class="config-section">
+  <h3>3. Источники RSS ({{ sources.length }} шт.)</h3>
+  <table>
+    <thead><tr><th>Источник</th><th>RSS</th><th></th></tr></thead>
+    <tbody>
+      <tr *ngFor="let src of sources">
+        <td><strong>{{ src.name }}</strong></td>
+        <td><small style="word-break:break-all;">{{ src.rss_url }}</small></td>
+        <td>
+          <button class="btn-danger" style="padding:4px 10px; font-size:0.85em;"
+                  (click)="removeSource(src.id)">✕</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:20px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+    <div style="flex:1; min-width:150px;">
+      <label>Название</label>
+      <input type="text" [(ngModel)]="newSourceName" placeholder="Times of Israel" style="width:100%;">
+    </div>
+    <div style="flex:2; min-width:220px;">
+      <label>RSS URL</label>
+      <input type="text" [(ngModel)]="newSourceRss" placeholder="https://..." style="width:100%;">
+    </div>
+    <div style="flex:2; min-width:180px;">
+      <label>Сайт (необязательно)</label>
+      <input type="text" [(ngModel)]="newSourceUrl" placeholder="https://..." style="width:100%;">
+    </div>
+    <button class="btn-success" (click)="addSource()">+ Добавить</button>
+  </div>
+</div>
+
+<div style="text-align:center; margin-top:30px;">
+  <button class="btn-success" style="font-size:1.1em; padding:14px 32px;" (click)="saveAll()">💾 Сохранить</button>
+  <button class="btn-danger" style="margin-left:15px; font-size:1em; padding:14px 24px;" (click)="resetAll()">Сбросить всё</button>
+</div>
